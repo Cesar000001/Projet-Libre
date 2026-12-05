@@ -1,5 +1,5 @@
-// Toutes les données du site sont ici. Pour ajouter un animal, il suffit
-// d'ajouter un bloc dans ESPECES : rien d'autre à modifier.
+// Les milieux, et une liste d'animaux de secours.
+// Les animaux affichés viennent de la base de données : on les ajoute depuis le site.
 
 // Les milieux, du plus haut au plus bas (ordre du menu).
 //   dot   : position du point sur le panorama d'accueil, en % [gauche, haut]
@@ -23,11 +23,12 @@ const MILIEUX = [
     alt: "Vallée verdoyante couverte de fleurs au pied d'une montagne" }
 ];
 
+// ANIMAUX DE SECOURS : affichés seulement si la base n'est pas configurée ou ne répond pas.
 // ESPÈCES PROVISOIRES : textes à vérifier et compléter avec vos sources.
 //   position : place sur la photo du milieu, en % [gauche, haut]
 //   icone    : emoji affiché tant qu'il n'y a pas d'image
 //   image    : chemin d'un PNG détouré, ex. "images/isard.png" (laisser "" sinon)
-const ESPECES = [
+const ESPECES_SECOURS = [
   { id: "isard", nom: "Isard", latin: "Rupicapra pyrenaica", milieu: "montagne",
     position: [40, 72], icone: "🐐", image: "", altitude: "À compléter",
     texte: "Cousin du chamois, l'isard est à l'aise sur les pentes rocheuses. Il se nourrit d'herbes et d'autres plantes." },

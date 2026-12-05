@@ -1,22 +1,29 @@
 # Le bestiaire des Pyrénées
 
 ## Ouvrir le site
-Double-cliquer sur `index.html`. Rien à installer.
+Double-cliquer sur `index.html`, ou utiliser Live Server dans VS Code.
+La base de données se configure une seule fois (voir README, « Installation »).
 
 ## Les fichiers
 - `index.html` : la structure de la page
+- `confidentialite.html` : mentions légales et confidentialité (passages « à compléter »)
 - `css/style.css` : l'apparence et le responsive (couleurs en haut du fichier)
-- `js/data.js` : les milieux et les animaux
+- `js/config.js` : adresse et clé publique Supabase
+- `js/base.js` : tout ce qui parle à la base de données
+- `js/data.js` : les milieux et les animaux de secours
+- `js/edition.js` : connexion et formulaire des animaux
+- `sql/schema.sql` : création de la base
 - `js/app.js` : menu, navigation, fiches et recherche
 - `js/transitions.js` : les animations entre les milieux (couleurs, formes, durées)
 - `images/` : les photos
 
-## Ajouter ou remplacer un animal
-Dans `js/data.js`, copier un bloc de `ESPECES` et changer ses valeurs.
-- `id` doit être unique
-- `milieu` : montagne, prairie, foret, cours-deau ou vallee
-- `position` : [gauche, haut] en % de la photo (entre 40 et 60 à gauche pour être visible sur téléphone)
-- `image` : PNG détouré placé dans `images/`, par exemple "images/isard.png"
+## Ajouter ou modifier un animal
+Sur le site : « Espèces » puis « Ajouter un animal ». Pour modifier ou supprimer,
+ouvrir la fiche en étant connecté.
+- Un PNG détouré rend mieux sur la photo.
+- Placer l'animal entre les pointillés pour qu'il soit visible sur téléphone.
+- Pas de base ou pas de réponse : le site montre `ESPECES_SECOURS` de `data.js`.
+- Un projet Supabase gratuit peut se mettre en pause : le vérifier avant une présentation.
 
 ## Comment ça marche
 - L'adresse change (`#montagne`, `#foret`...) et `afficherPage()` montre le bon écran.

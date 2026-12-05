@@ -1,4 +1,4 @@
-// Logique du site. Les données viennent de data.js (MILIEUX et ESPECES).
+// Logique du site. Les milieux viennent de data.js, les animaux de la base (base.js).
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -12,6 +12,11 @@ const photo = $("#habitat-photo");
 const sheet = $("#sheet");
 const search = $("#search");
 const searchInput = $("#search-input");
+
+// Avec une base, la liste est remplie par chargerEspeces() ; sinon on prend celle de secours
+let especes = base ? [] : ESPECES_SECOURS;
+let equipe = false;       // vrai si une personne de l'équipe est connectée (voir edition.js)
+let animalAffiche = null; // l'animal de la fiche ouverte
 
 const trouverMilieu = (id) => MILIEUX.find((milieu) => milieu.id === id);
 
@@ -70,10 +75,16 @@ function afficherMilieu(milieu) {
   photo.alt = milieu.alt;
   stage.style.setProperty("--ratio", milieu.largeur / milieu.hauteur);
 
-  // On retire les animaux du milieu précédent puis on ajoute les nouveaux
+  afficherAnimaux();
+  centrerPhoto(milieu);
+}
+
+// Pose sur la photo les animaux du milieu affiché
+function afficherAnimaux() {
+  // On retire les animaux déjà posés puis on ajoute ceux du milieu
   stage.querySelectorAll(".animal").forEach((animal) => animal.remove());
 
-  ESPECES.filter((e) => e.milieu === milieu.id).forEach((espece) => {
+  especes.filter((e) => e.milieu === pageActuelle).forEach((espece) => {
     const bouton = creer("button", "animal");
     bouton.type = "button";
     bouton.style.left = espece.position[0] + "%";
@@ -82,8 +93,29 @@ function afficherMilieu(milieu) {
     bouton.addEventListener("click", () => ouvrirFiche(espece));
     stage.append(bouton);
   });
+}
 
-  centrerPhoto(milieu);
+async function chargerEspeces() {
+  if (!base) return;
+  try {
+    especes = await lireEspeces();
+  } catch (erreur) {
+    console.error(erreur);
+    if (!especes.length) especes = ESPECES_SECOURS;
+    annoncer("La base de données ne répond pas");
+  }
+  afficherAnimaux();
+  if (search.open) afficherResultats();
+}
+
+// Petit message temporaire en haut de l'écran
+let delaiAnnonce;
+function annoncer(texte) {
+  const message = $("#notice");
+  message.textContent = texte;
+  message.hidden = false;
+  clearTimeout(delaiAnnonce);
+  delaiAnnonce = setTimeout(() => { message.hidden = true; }, 4000);
 }
 
 // La photo remplit l'écran ; si elle dépasse, on se place sur sa partie utile
@@ -147,8 +179,7 @@ function photoPrete() {
 }
 
 async function naviguer() {
-  if (sheet.open) sheet.close();
-  if (search.open) search.close();
+  document.querySelectorAll("dialog[open]").forEach((fenetre) => fenetre.close());
   if (navigationEnCours) return; // la boucle ci-dessous prendra le dernier clic
 
   navigationEnCours = true;
@@ -183,14 +214,18 @@ function ouvrirFiche(espece) {
 
   $("#sheet-name").textContent = espece.nom;
   $("#sheet-latin").textContent = espece.latin;
+  $("#sheet-latin").hidden = !espece.latin;
   $("#sheet-habitat").textContent = milieu.nom;
-  $("#sheet-altitude").textContent = espece.altitude;
+  $("#sheet-altitude").textContent = espece.altitude || "À compléter";
   $("#sheet-text").textContent = espece.texte;
 
   // Le lien vers le milieu n'est utile que si l'on n'y est pas déjà
   const lien = $("#sheet-link");
   lien.href = "#" + milieu.id;
   lien.hidden = location.hash === "#" + milieu.id;
+
+  animalAffiche = espece;
+  $("#sheet-actions").hidden = !equipe;
 
   sheet.showModal();
   sheet.scrollTop = 0;
@@ -206,7 +241,7 @@ const simplifier = (texte) =>
 
 function afficherResultats() {
   const recherche = simplifier(searchInput.value);
-  const resultats = ESPECES.filter((e) => simplifier(e.nom + " " + e.latin).includes(recherche));
+  const resultats = especes.filter((e) => simplifier(e.nom + " " + e.latin).includes(recherche));
   const liste = $("#search-results");
 
   liste.replaceChildren(...resultats.map((espece) => {
@@ -246,5 +281,6 @@ searchInput.addEventListener("input", afficherResultats);
   });
 });
 
-// Au chargement : affichage direct, sans animation
+// Au chargement : affichage direct, sans animation, puis les animaux arrivent de la base
 afficherPage(pageDemandee());
+chargerEspeces();
