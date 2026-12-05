@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Le bestiaire des Pyrénées</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Barre de navigation, commune à tous les écrans -->
+  <header class="topbar">
+    <a class="brand" href="#accueil" aria-label="Retour à l'accueil">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M2 26 L12 8 L18 18 L22 12 L30 26 Z" fill="currentColor"/>
+        <path d="M12 8 L15 13 L12.5 12 L10 14 L9 13.5 Z" fill="#283d29"/>
+      </svg>
+      <span class="brand__full">Bestiaire <strong>des Pyrénées</strong></span>
+      <span class="brand__short">Accueil</span>
+    </a>
+
+    <nav id="menu" class="tabs" aria-label="Milieux"></nav>
+
+    <!-- Recherche directe : les résultats s'affichent sous la barre -->
+    <div class="recherche" id="recherche" role="search">
+      <div class="recherche__champ">
+        <svg class="recherche__loupe" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 L21 21"/>
+        </svg>
+        <label class="visually-hidden" for="recherche-input">Rechercher un animal</label>
+        <input type="search" id="recherche-input" placeholder="Chercher" autocomplete="off">
+      </div>
+      <ul class="recherche__resultats" id="recherche-resultats" aria-label="Animaux trouvés" hidden></ul>
+    </div>
+
+    <button class="species" type="button" id="open-search">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/>
+        <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>
+      </svg>
+      Espèces
+    </button>
+  </header>
+
+  <main>
+    <h1 class="visually-hidden" id="page-title">Le bestiaire des Pyrénées</h1>
+
+    <!-- Écran d'accueil : le panorama et les milieux placés selon l'altitude -->
+    <section id="home" class="home">
+      <div class="panorama" id="panorama">
+        <img src="images/accueil-panorama.jpg" width="768" height="1376"
+             alt="Panorama d'une vallée de montagne, des sommets jusqu'au village">
+        <!-- Les étiquettes sont ajoutées par js/app.js -->
+      </div>
+      <a class="lien-legal" href="confidentialite.html">Mentions légales et confidentialité</a>
+    </section>
+
+    <!-- Écran d'un milieu : une photo et les animaux cliquables -->
+    <section id="habitat" class="habitat" hidden>
+      <div class="habitat__scroll" id="habitat-scroll">
+        <div class="habitat__stage" id="stage">
+          <img id="habitat-photo" src="" alt="">
+          <!-- Les animaux sont ajoutés par js/app.js -->
+        </div>
+      </div>
+      <p class="habitat__hint" id="habitat-hint">Cliquez sur un animal pour le découvrir</p>
+    </section>
+  </main>
+
+  <!-- Fiche d'un animal -->
+  <dialog class="sheet" id="sheet" aria-labelledby="sheet-name">
+    <button class="close" type="button" data-close aria-label="Fermer">&times;</button>
+    <div class="sheet__media" id="sheet-media"></div>
+    <h2 id="sheet-name"></h2>
+    <p class="sheet__latin" id="sheet-latin"></p>
+    <dl class="sheet__facts">
+      <div><dt>Milieu</dt><dd id="sheet-habitat"></dd></div>
+      <div><dt>Altitude</dt><dd id="sheet-altitude"></dd></div>
+    </dl>
+    <p id="sheet-text"></p>
+    <a class="button" id="sheet-link" href="#accueil">Voir dans son milieu</a>
+    <!-- Visible seulement pour l'équipe connectée -->
+    <div class="sheet__actions" id="sheet-actions" hidden>
+      <button class="button button--discret" type="button" id="sheet-edit">Modifier</button>
+      <button class="button button--discret" type="button" id="sheet-delete">Supprimer</button>
+    </div>
+  </dialog>
+
+  <!-- Liste de toutes les espèces avec recherche -->
+  <dialog class="search" id="search" aria-labelledby="search-title">
+    <button class="close" type="button" data-close aria-label="Fermer">&times;</button>
+    <h2 id="search-title">Trouver un animal</h2>
+    <label class="visually-hidden" for="search-input">Nom de l'animal</label>
+    <input type="search" id="search-input" placeholder="Tapez un nom d'animal…" autocomplete="off">
+    <!-- Boutons visibles seulement pour l'équipe connectée -->
+    <div class="search__actions">
+      <button class="button" type="button" id="add-animal" hidden>Ajouter un animal</button>
+      <button class="button button--discret" type="button" id="logout" hidden>Se déconnecter</button>
+    </div>
+    <ul class="search__grid" id="search-results"></ul>
+    <p class="search__empty" id="search-empty" hidden>Aucun animal ne correspond.</p>
+    <!-- Accès discret à la connexion de l'équipe -->
+    <button class="lien-equipe" type="button" id="espace-equipe">Espace équipe</button>
+  </dialog>
+
+  <!-- Connexion de l'équipe -->
+  <dialog class="form-dialog" id="connexion" aria-labelledby="connexion-title">
+    <button class="close" type="button" data-close aria-label="Fermer">&times;</button>
+    <h2 id="connexion-title">Espace équipe</h2>
+    <form id="connexion-form">
+      <label>Adresse e-mail <input type="email" name="email" autocomplete="username" required></label>
+      <label>Mot de passe <input type="password" name="motdepasse" autocomplete="current-password" required></label>
+      <p class="form__error" id="connexion-erreur" role="alert"></p>
+      <button class="button" type="submit">Se connecter</button>
+    </form>
+  </dialog>
+
+  <!-- Ajout ou modification d'un animal -->
+  <dialog class="form-dialog" id="edition" aria-labelledby="edition-title">
+    <button class="close" type="button" data-close aria-label="Fermer">&times;</button>
+    <h2 id="edition-title">Ajouter un animal</h2>
+    <form id="edition-form">
+      <label>Nom <input name="nom" required maxlength="60" autocomplete="off"></label>
+      <label>Nom latin (facultatif) <input name="latin" maxlength="80" autocomplete="off"></label>
+      <label>Milieu de vie <select name="milieu"></select></label>
+      <label>Altitude (facultatif) <input name="altitude" maxlength="40" autocomplete="off"></label>
+      <label>Description <textarea name="description" required maxlength="1000" rows="4"></textarea></label>
+      <label>Image <input type="file" name="image" accept="image/png,image/jpeg,image/webp"></label>
+      <p class="form__help" id="image-aide"></p>
+
+      <p class="form__help" id="plan-aide">
+        <strong>Place sur la photo :</strong> cliquez à l'endroit voulu (ou utilisez les flèches).
+        Entre les pointillés, l'animal se voit sur téléphone sans faire glisser la photo.
+      </p>
+      <div class="plan" id="plan" tabindex="0" role="application" aria-label="Place de l'animal sur la photo" aria-describedby="plan-aide">
+        <img id="plan-photo" src="" alt="">
+        <span class="plan__zone"></span>
+        <span class="plan__point" id="plan-point"></span>
+      </div>
+
+      <p class="form__error" id="edition-erreur" role="alert"></p>
+      <button class="button" type="submit">Enregistrer</button>
+    </form>
+  </dialog>
+
+  <p class="notice" id="notice" role="status" hidden></p>
+
+  <!-- Décor animé affiché pendant le passage d'un milieu à l'autre -->
+  <div class="transition" id="transition" aria-hidden="true" hidden></div>
+
+  <!-- La bibliothèque Supabase, puis les fichiers du site : l'ordre compte -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/base.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/transitions.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/edition.js"></script>
+</body>
+</html>
