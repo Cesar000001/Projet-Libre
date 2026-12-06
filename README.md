@@ -1,6 +1,6 @@
 # Le bestiaire des Pyrénées
 
-Le bestiaire des Pyrénées est un site qui présente des animaux des Pyrénées dans leur milieu de vie, des sommets jusqu'au village. On part d'un panorama, on choisit un milieu selon l'altitude, puis on clique sur un animal pour découvrir sa description. Projet libre réalisé par Souhaib Baoussar, Émeric Aubert et Énéa.
+Le bestiaire des Pyrénées est un site qui présente des animaux des Pyrénées dans leur milieu de vie, des sommets jusqu'au village. On part d'un panorama, on choisit un milieu selon l'altitude, puis on clique sur un animal pour découvrir sa description. Projet libre réalisé par Souhaib Baoussar, Émeric Aubert et Énéa Theophin-Malm.
 
 ## Fonctionnalités
 
