@@ -1,7 +1,3 @@
-// Les transitions entre les milieux : le décor se referme sur l'écran,
-// la page change derrière, puis le décor s'ouvre sur le nouveau lieu.
-
-// Dessins (dans un carré de 100 x 100)
 const FORMES = {
   nuage: '<circle cx="28" cy="60" r="22"/><circle cx="50" cy="45" r="30"/>' +
          '<circle cx="75" cy="60" r="21"/><rect x="24" y="55" width="56" height="27" rx="13"/>',
@@ -71,7 +67,7 @@ function construireDecor(calque, theme) {
   return { fond, elements };
 }
 
-// Attend la fin des animations (avec une sécurité si le navigateur les met en pause)
+// Attend la fin des animations
 function attendre(animations, duree) {
   return Promise.race([
     Promise.all(animations.map((animation) => animation.finished)),
@@ -80,7 +76,6 @@ function attendre(animations, duree) {
 }
 
 async function jouerTransition(page, changerPage) {
-  // Certaines personnes désactivent les animations : on change alors directement
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
     await changerPage();
     return;

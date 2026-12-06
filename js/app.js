@@ -167,7 +167,10 @@ function afficherPage(id) {
   $("#page-title").textContent = titre;
 
   if (milieu) afficherMilieu(milieu);
-  window.scrollTo(0, 0);
+
+  // Les milieux s'ouvrent en haut de page, mais l'accueil s'ouvre tout en bas (la prairie) :
+  // il suffit de faire défiler vers le haut pour monter jusqu'aux sommets.
+  window.scrollTo(0, milieu ? 0 : document.documentElement.scrollHeight);
 }
 
 // On attend que la photo soit chargée avant de rouvrir le décor
@@ -358,6 +361,9 @@ zoneRecherche.addEventListener("focusout", (event) => {
   });
 });
 
-// Au chargement : affichage direct, sans animation, puis les animaux arrivent de la base
+// Au chargement : affichage direct, sans animation, puis les animaux arrivent de la base.
+// On a désactivé la mémoire de défilement du navigateur : sinon, après un rechargement,
+// il remet la page là où elle était et l'accueil ne démarre plus en bas.
+history.scrollRestoration = "manual";
 afficherPage(pageDemandee());
 chargerEspeces();

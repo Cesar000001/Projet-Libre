@@ -101,8 +101,8 @@ button { cursor: pointer; }
 .panorama {
   position: relative;
   width: 100%;
-  /* mêmes proportions que l'image, pour que les points restent bien placés */
-  aspect-ratio: 768 / 1376;
+  /* mêmes proportions que le dessin (960 x 1720), pour que les points restent bien placés */
+  aspect-ratio: 960 / 1720;
   container-type: inline-size;
 }
 
@@ -564,15 +564,14 @@ button.button--discret { border: 1px solid currentColor; }
 
   .marker__label { min-width: 0; padding: 0.45em 0.7em; }
 
-  /* Téléphones : le panorama reste entier au-dessus de la barre du bas */
+  /* Téléphones : on a rendu le dessin plus large que l'écran (on en voit le centre)
+     pour qu'il reste assez haut et qu'on puisse défiler de la prairie jusqu'aux sommets */
   .home { overflow: hidden; }
 
   .panorama {
-    width: max(100%, calc((100dvh - 40px) * 768 / 1376));
-    margin-left: min(0px, calc((100% - (100dvh - 40px) * 768 / 1376) / 2));
+    width: 170%;
+    margin-left: -35%; /* la moitié de ce qui dépasse (70 %), pour centrer le dessin */
   }
-
-  .home { padding-bottom: 40px; }
 
   .habitat__hint { bottom: calc(86px + env(safe-area-inset-bottom)); }
 

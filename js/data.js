@@ -2,25 +2,27 @@
 // Les animaux affichés viennent de la base de données : on les ajoute depuis le site.
 
 // Les milieux, du plus haut au plus bas (ordre du menu).
-//   dot   : position du point sur le panorama d'accueil, en % [gauche, haut]
+// On a changé l'ordre et les positions pour le nouveau dessin d'accueil :
+// la prairie fleurie est maintenant tout en bas, juste sous le village (la vallée).
+//   dot   : position du point sur le dessin d'accueil, en % [gauche, haut]
 //   side  : côté de l'étiquette par rapport au point ("left" ou "right")
 //   focus : partie de la photo montrée au départ [horizontal, vertical], de 0 à 1
 const MILIEUX = [
   { id: "montagne",  nom: "Montagne",    image: "images/montagne.jpg",  largeur: 1080, hauteur: 809,
-    dot: [82.5, 20.6], side: "right", focus: [0.5, 0.5],
+    dot: [61, 14.5], side: "right", focus: [0.5, 0.5],
     alt: "Sommet rocheux et pelouses d'altitude sous un ciel bleu" },
-  { id: "prairie",   nom: "Prairie",     image: "images/prairie.jpg",   largeur: 1125, hauteur: 750,
-    dot: [67.3, 30.9], side: "left",  focus: [0.5, 0.6],
-    alt: "Prairie fleurie traversée par un ruisseau au pied de falaises" },
   { id: "foret",     nom: "Forêt",       image: "images/foret.jpg",     largeur: 1200, hauteur: 900,
-    dot: [73.1, 49.1], side: "right", focus: [0.5, 0.65],
+    dot: [68, 49.5], side: "right", focus: [0.5, 0.65],
     alt: "Forêt de grands conifères avec un sol couvert de mousse" },
   { id: "cours-deau", nom: "Cours d'eau", image: "images/cours-deau.jpg", largeur: 1200, hauteur: 800,
-    dot: [54.9, 68.5], side: "right", focus: [0.5, 0.7],
+    dot: [47.1, 59], side: "left", focus: [0.5, 0.7],
     alt: "Torrent entre les sapins avec des sommets en arrière-plan" },
   { id: "vallee",    nom: "Vallée",      image: "images/vallee.jpg",    largeur: 732,  hauteur: 960,
-    dot: [26.5, 88.8], side: "left",  focus: [0.5, 0.45],
-    alt: "Vallée verdoyante couverte de fleurs au pied d'une montagne" }
+    dot: [40.5, 77.5], side: "left",  focus: [0.5, 0.45],
+    alt: "Vallée verdoyante couverte de fleurs au pied d'une montagne" },
+  { id: "prairie",   nom: "Prairie",     image: "images/prairie.jpg",   largeur: 1125, hauteur: 750,
+    dot: [66.7, 88.5], side: "right", focus: [0.5, 0.6],
+    alt: "Prairie fleurie traversée par un ruisseau au pied de falaises" }
 ];
 
 // ANIMAUX DE SECOURS : affichés seulement si la base n'est pas configurée ou ne répond pas.

@@ -1,10 +1,10 @@
 # Le bestiaire des Pyrénées
 
-Le bestiaire des Pyrénées est un site qui présente des animaux des Pyrénées dans leur milieu de vie, des sommets jusqu'au village. On part d'un panorama, on choisit un milieu selon l'altitude, puis on clique sur un animal pour découvrir sa description. Projet libre réalisé par Souhaib Baoussar, Émeric Aubert et Énéa Theophin-Malm.
+Le bestiaire des Pyrénées est un site qui présente des animaux des Pyrénées dans leur milieu de vie, des sommets jusqu'au village. On part d'un paysage dessiné, on choisit un milieu selon l'altitude, puis on clique sur un animal pour découvrir sa description. Projet libre réalisé par Souhaib Baoussar, Émeric Aubert et Énéa Theophin-Malm.
 
 ## Fonctionnalités
 
-La page d'accueil montre un panorama de montagne sur lequel cinq milieux sont placés selon l'altitude : montagne, prairie, forêt, cours d'eau et vallée. On entre dans un milieu en cliquant sur son étiquette ou sur son nom dans le menu.
+La page d'accueil montre un paysage dessiné (en SVG) qu'on parcourt de bas en haut : on part de la prairie fleurie et on remonte en faisant défiler la page, par le village, la forêt et le torrent, jusqu'aux sommets. Cinq milieux y sont placés selon l'altitude : prairie, vallée, cours d'eau, forêt et montagne. On entre dans un milieu en cliquant sur son étiquette ou sur son nom dans le menu.
 
 Chaque milieu s'affiche avec sa photo et ses animaux placés dans le décor. Un clic sur un animal ouvre sa fiche : nom, nom latin, milieu, altitude et description. La base contient au départ dix animaux, deux par milieu.
 
@@ -45,7 +45,7 @@ Il n'y a pas de serveur à nous : le navigateur parle directement à Supabase.
 │   ├── app.js          Menu, navigation, fiches et recherche
 │   └── edition.js      Connexion et formulaire d'ajout d'un animal
 ├── sql/schema.sql      Toute la base de données
-├── images/             Le panorama d'accueil et une photo par milieu
+├── images/             Le dessin d'accueil (SVG) et une photo par milieu
 └── NOTES.md            Notes de travail
 ```
 
@@ -55,7 +55,7 @@ L'accueil et les milieux tiennent dans une seule page, `index.html` ; `confident
 
 Les scripts sont chargés à la fin de la page et leur ordre compte : `supabase-js`, `config.js`, `base.js`, `data.js`, `transitions.js`, `app.js` puis `edition.js`. Seul `base.js` parle à la base. Le menu, les étiquettes de l'accueil et les animaux ne sont pas écrits dans le HTML, `app.js` les crée à partir des données. Les textes saisis sont affichés avec `textContent`, pour qu'ils ne puissent pas injecter de code.
 
-Les points de l'accueil et les animaux sont placés en pourcentage de la photo, pour rester au même endroit du décor quelle que soit la taille de l'écran. Pendant une transition, la page change derrière le décor et on attend le chargement de la photo (1,5 seconde maximum) avant de rouvrir. Les transitions sont coupées si la personne a demandé moins d'animations dans son système.
+Les points de l'accueil et les animaux sont placés en pourcentage du dessin ou de la photo, pour rester au même endroit du décor quelle que soit la taille de l'écran. Pendant une transition, la page change derrière le décor et on attend le chargement de la photo (1,5 seconde maximum) avant de rouvrir. Les transitions sont coupées si la personne a demandé moins d'animations dans son système.
 
 ## Base de données
 
