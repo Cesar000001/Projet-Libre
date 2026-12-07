@@ -1,9 +1,8 @@
--- Mise à jour complète des animaux (Supabase > SQL Editor).
--- Ajoute les espèces manquantes, met à jour les descriptions et remplit les altitudes vides.
--- Gardés : les images, la place sur le site, les crédits « Photo : ... » en fin de description
--- et les altitudes déjà saisies. On peut le relancer : pas de doublons.
+-- Mise à jour des animaux (Supabase > SQL Editor) : ajoute les espèces qui manquent, met à jour les descriptions et remplit les altitudes vides
+-- On garde les images, la place sur le site, les crédits « Photo : ... » en fin de description et les altitudes déjà remplies
+-- On peut le relancer, ça fait pas de doublons
 
--- ---------- 1. Nouveaux animaux (ajoutés seulement s'ils n'existent pas) ----------
+-- ---------- 1. Nouveaux animaux (ajoutés seulement s'ils existent pas déjà) ----------
 
 insert into public.especes (nom, latin, milieu, icone, position_x, position_y, altitude, description)
 select * from (values
@@ -25,7 +24,7 @@ where not exists (
   where lower(e.latin) = lower(nouveau.latin) or lower(e.nom) = lower(nouveau.nom)
 );
 
--- ---------- 2. Descriptions (le crédit photo déjà collé est conservé) ----------
+-- ---------- 2. Descriptions (le crédit photo déjà collé est gardé) ----------
 
 update public.especes as e
 set description = v.texte || coalesce(' ' || substring(e.description from '(?i)Photo[^:]{0,3}:.*$'), '')
@@ -59,7 +58,7 @@ from (values
 ) as v (latin, nom, texte)
 where lower(e.latin) = lower(v.latin) or lower(e.nom) = lower(v.nom);
 
--- ---------- 3. Altitudes (seulement les cases vides) ----------
+-- ---------- 3. Altitudes (seulement celles qui sont vides) ----------
 
 update public.especes as e set altitude = v.altitude
 from (values

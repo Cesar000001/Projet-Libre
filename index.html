@@ -11,7 +11,7 @@
 </head>
 <body>
 
-  <!-- Barre de navigation, commune à tous les écrans -->
+  <!-- Barre de navigation, pareil partout -->
   <header class="topbar">
     <a class="brand" href="#accueil" aria-label="Retour à l'accueil">
       <svg viewBox="0 0 32 32" aria-hidden="true">
@@ -24,7 +24,7 @@
 
     <nav id="menu" class="tabs" aria-label="Milieux"></nav>
 
-    <!-- Recherche directe : les résultats s'affichent sous la barre -->
+    <!-- Recherche directe -->
     <div class="recherche" id="recherche" role="search">
       <div class="recherche__champ">
         <svg class="recherche__loupe" viewBox="0 0 24 24" aria-hidden="true">
@@ -48,29 +48,32 @@
   <main>
     <h1 class="visually-hidden" id="page-title">Le bestiaire des Pyrénées</h1>
 
-    <!-- Écran d'accueil : un dessin qu'on lit de bas en haut (prairie, puis sommets), avec les milieux placés selon l'altitude -->
+    <!-- Écran d'accueil -->
     <section id="home" class="home">
       <div class="panorama" id="panorama">
-        <img src="images/accueil-scene.svg" width="960" height="1720"
-             alt="Paysage de montagne dessiné : une prairie fleurie en bas, puis un village, une forêt traversée par un torrent et des sommets enneigés en haut">
-        <!-- Les étiquettes sont ajoutées par js/app.js -->
+        <img id="accueil-image" alt="">
       </div>
+
+      <!-- Altimètre -->
+      <div class="altimetre" id="altimetre" aria-hidden="true">
+        <div class="altimetre__echelle" id="altimetre-echelle">
+          <div class="altimetre__curseur" id="altimetre-curseur"><span id="altimetre-valeur">400 m</span></div>
+        </div>
+      </div>
+
       <a class="lien-legal" href="confidentialite.html">Mentions légales et confidentialité</a>
     </section>
 
-    <!-- Écran d'un milieu : une photo et les animaux cliquables -->
+    <!-- Écran milieu -->
     <section id="habitat" class="habitat" hidden>
-      <div class="habitat__scroll" id="habitat-scroll">
-        <div class="habitat__stage" id="stage">
-          <img id="habitat-photo" src="" alt="">
-          <!-- Les animaux sont ajoutés par js/app.js -->
-        </div>
+      <div class="habitat__stage" id="stage">
+        <img id="habitat-photo" src="" alt="">
       </div>
       <p class="habitat__hint" id="habitat-hint">Cliquez sur un animal pour le découvrir</p>
     </section>
   </main>
 
-  <!-- Fiche d'un animal -->
+  <!-- Fiche animal -->
   <dialog class="sheet" id="sheet" aria-labelledby="sheet-name">
     <button class="close" type="button" data-close aria-label="Fermer">&times;</button>
     <div class="sheet__media" id="sheet-media"></div>
@@ -82,7 +85,7 @@
     </dl>
     <p id="sheet-text"></p>
     <a class="button" id="sheet-link" href="#accueil">Voir dans son milieu</a>
-    <!-- Visible seulement pour l'équipe connectée -->
+    <!-- Visible pour l'équipe -->
     <div class="sheet__actions" id="sheet-actions" hidden>
       <button class="button button--discret" type="button" id="sheet-edit">Modifier</button>
       <button class="button button--discret" type="button" id="sheet-delete">Supprimer</button>
@@ -95,14 +98,14 @@
     <h2 id="search-title">Trouver un animal</h2>
     <label class="visually-hidden" for="search-input">Nom de l'animal</label>
     <input type="search" id="search-input" placeholder="Tapez un nom d'animal…" autocomplete="off">
-    <!-- Boutons visibles seulement pour l'équipe connectée -->
+    <!-- Boutons visibles seulement pour l'équipe -->
     <div class="search__actions">
       <button class="button" type="button" id="add-animal" hidden>Ajouter un animal</button>
       <button class="button button--discret" type="button" id="logout" hidden>Se déconnecter</button>
     </div>
     <ul class="search__grid" id="search-results"></ul>
     <p class="search__empty" id="search-empty" hidden>Aucun animal ne correspond.</p>
-    <!-- Accès discret à la connexion de l'équipe -->
+    <!-- Accès de l'équipe -->
     <button class="lien-equipe" type="button" id="espace-equipe">Espace équipe</button>
   </dialog>
 
@@ -126,20 +129,33 @@
       <label>Nom <input name="nom" required maxlength="60" autocomplete="off"></label>
       <label>Nom latin (facultatif) <input name="latin" maxlength="80" autocomplete="off"></label>
       <label>Milieu de vie <select name="milieu"></select></label>
+      <label>Où vit-il ? <select name="zone"></select></label>
       <label>Altitude (facultatif) <input name="altitude" maxlength="40" autocomplete="off"></label>
       <label>Description <textarea name="description" required maxlength="1000" rows="4"></textarea></label>
       <label>Image <input type="file" name="image" accept="image/png,image/jpeg,image/webp"></label>
       <p class="form__help" id="image-aide"></p>
+      <label>Photo dans son milieu <input type="file" name="photo" accept="image/png,image/jpeg,image/webp"></label>
+      <p class="form__help" id="photo-aide"></p>
+      <label>Crédit de la photo <input name="credit" maxlength="200" autocomplete="off" placeholder="Auteur, licence"></label>
+
+      <label>Taille à l'écran <input type="range" name="taille" min="1" max="30" step="0.5"></label>
+      <p class="form__help">
+        Taille choisie : <output id="taille-valeur"></output>.
+        Repères : papillon 3,5, marmotte 8,5, isard 13, ours 16, gypaète barbu 20.
+      </p>
 
       <p class="form__help" id="plan-aide">
-        <strong>Place sur la photo :</strong> cliquez à l'endroit voulu (ou utilisez les flèches).
-        Entre les pointillés, l'animal se voit sur téléphone sans faire glisser la photo.
+        <strong>Place à l'écran :</strong> cliquez ou faites glisser le point (ou utilisez les flèches).
+        Les rectangles verts montrent où cet animal peut vivre ; il est ramené dedans si on le lâche ailleurs.
+        Plus il est placé bas, plus il paraît grand (il est plus près).
+        La photo remplit l'écran et s'adapte à l'appareil : l'animal reste visible partout, même sur téléphone.
       </p>
       <div class="plan" id="plan" tabindex="0" role="application" aria-label="Place de l'animal sur la photo" aria-describedby="plan-aide">
         <img id="plan-photo" src="" alt="">
-        <span class="plan__zone"></span>
+        <img class="plan__animal" id="plan-animal" src="" alt="" hidden>
         <span class="plan__point" id="plan-point"></span>
       </div>
+      <p class="form__help" id="plan-message" role="status"></p>
 
       <p class="form__error" id="edition-erreur" role="alert"></p>
       <button class="button" type="submit">Enregistrer</button>
@@ -148,15 +164,17 @@
 
   <p class="notice" id="notice" role="status" hidden></p>
 
-  <!-- Décor animé affiché pendant le passage d'un milieu à l'autre -->
+  <!-- Décor animé -->
   <div class="transition" id="transition" aria-hidden="true" hidden></div>
 
-  <!-- La bibliothèque Supabase, puis les fichiers du site : l'ordre compte -->
+  <!-- bibliothèque -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/config.js"></script>
   <script src="js/base.js"></script>
   <script src="js/data.js"></script>
+  <script src="js/faune-apercu.js"></script>
   <script src="js/transitions.js"></script>
+  <script src="js/altimetre.js"></script>
   <script src="js/app.js"></script>
   <script src="js/edition.js"></script>
 </body>

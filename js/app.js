@@ -1,4 +1,5 @@
-// Logique du site. Les milieux viennent de data.js, les animaux de la base (base.js).
+// Le cœur du site : navigation, pages des milieux, fiches et recherche
+// Les milieux viennent de data.js, les animaux de la base (base.js)
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -7,20 +8,23 @@ const home = $("#home");
 const habitat = $("#habitat");
 const panorama = $("#panorama");
 const stage = $("#stage");
-const scroller = $("#habitat-scroll");
 const photo = $("#habitat-photo");
 const sheet = $("#sheet");
 const search = $("#search");
 const searchInput = $("#search-input");
 
-// Avec une base, la liste est remplie par chargerEspeces() ; sinon on prend celle de secours
-let especes = base ? [] : ESPECES_SECOURS;
-let equipe = false;       // vrai si une personne de l'équipe est connectée (voir edition.js)
+// Aperçu temporaire : avec index.html?apercu on voit toute la faune de js/faune-apercu.js, sans la base
+const apercu = location.search.includes("apercu");
+
+// Avec la base, la liste est remplie par chargerEspeces(), sinon on prend celle de secours
+let especes = apercu ? FAUNE_APERCU : (base ? [] : ESPECES_SECOURS);
+let equipe = false;       // vrai si quelqu'un de l'équipe est connecté (voir edition.js)
 let animalAffiche = null; // l'animal de la fiche ouverte
 
+// Retrouve un milieu avec son id
 const trouverMilieu = (id) => MILIEUX.find((milieu) => milieu.id === id);
 
-// Petit utilitaire pour créer un élément HTML
+// Crée un élément HTML (balise, classe et texte si besoin)
 function creer(balise, classe, texte) {
   const element = document.createElement(balise);
   if (classe) element.className = classe;
@@ -28,7 +32,7 @@ function creer(balise, classe, texte) {
   return element;
 }
 
-// Petites icônes du menu
+// Les icônes du menu
 const ICONES = {
   "montagne": '<path d="M3 19 L9 8 L13 15 L15.5 11 L21 19 Z"/>',
   "prairie": '<path d="M5 20 C6 15 6 12 4 9 M11 20 C11 13 12 9 15 6 M16 20 C16 16 18 14 21 13"/>',
@@ -37,7 +41,7 @@ const ICONES = {
   "vallee": '<path d="M2 7 L10 19 M22 7 L14 19 M2 20 H22"/><circle cx="12" cy="8" r="3"/>'
 };
 
-// Image de l'animal si elle existe, sinon son emoji
+// L'image de l'animal, ou son emoji s'il n'en a pas
 function visuel(espece) {
   if (espece.image) {
     const img = creer("img", "visuel");
@@ -50,17 +54,96 @@ function visuel(espece) {
   return emoji;
 }
 
+/* ---------- Taille et place des animaux ---------- */
+
+// Plus un animal est bas sur la photo, plus il est près de nous : on l'agrandit un peu
+// (les oiseaux en vol et ceux dans les arbres gardent leur taille)
+function profondeur(milieu, zone, y) {
+  if (!milieu.horizon || zone === "air" || zone === "arbres") return 1;
+  const avancee = Math.min(1, Math.max(0, (y - milieu.horizon) / (84 - milieu.horizon)));
+  return 0.75 + 0.35 * avancee;
+}
+
+// Taille de l'animal à l'écran (en % de la largeur)
+function tailleAffichee(animal, milieu, y = animal.position[1]) {
+  return (animal.taille ?? TAILLE_PAR_DEFAUT) * profondeur(milieu, animal.zone, y);
+}
+
+// Le point des rectangles le plus proche de (x, y)
+function ramenerDansRectangles(rectangles, x, y) {
+  let meilleur = null;
+  rectangles.forEach(([gauche, haut, droite, bas]) => {
+    const px = Math.min(droite, Math.max(gauche, x));
+    const py = Math.min(bas, Math.max(haut, y));
+    const distance = (px - x) ** 2 + (py - y) ** 2;
+    if (!meilleur || distance < meilleur.distance) meilleur = { x: px, y: py, distance };
+  });
+  return [meilleur.x, meilleur.y];
+}
+
+// Pareil mais avec la zone où vit l'animal, pour pas qu'il se retrouve n'importe où
+const ZONE_ENTIERE = [[5, 12, 95, 84]]; // la partie de l'écran visible et cliquable
+function ramenerDansZone(milieu, zone, x, y) {
+  return ramenerDansRectangles(milieu.zones[zone] || ZONE_ENTIERE, x, y);
+}
+
+// Les positions et les zones sont données pour un écran de 1440 × 900
+// Sur un autre écran (téléphone...) la photo est recadrée, donc on recalcule où ça tombe
+const ECRAN_REFERENCE = [1440, 900];
+
+// Taille et décalage de la photo sur un écran l × h (comme "object-fit: cover" en CSS)
+function cadrePhoto(milieu, l, h) {
+  const largeur = Math.max(l, h * milieu.ratio);
+  const hauteur = largeur / milieu.ratio;
+  return { largeur, hauteur, gauche: (largeur - l) * milieu.focus[0], haut: (hauteur - h) * milieu.focus[1] };
+}
+
+// Passe d'un point de l'écran de référence au même point sur l'écran actuel
+function versEcran(milieu, x, y) {
+  const [lr, hr] = ECRAN_REFERENCE;
+  const avant = cadrePhoto(milieu, lr, hr);
+  const apres = cadrePhoto(milieu, innerWidth, innerHeight);
+  const surPhoto = [(x / 100 * lr + avant.gauche) / avant.largeur, (y / 100 * hr + avant.haut) / avant.hauteur];
+  return [(surPhoto[0] * apres.largeur - apres.gauche) / innerWidth * 100,
+          (surPhoto[1] * apres.hauteur - apres.haut) / innerHeight * 100];
+}
+
+// Où poser l'animal sur l'écran actuel : on garde sa place, puis on le ramène dans sa zone
+// (le desman reste dans l'eau, l'aigle dans le ciel, même sur téléphone)
+function placeAffichee(milieu, animal) {
+  const zones = (milieu.zones[animal.zone] || ZONE_ENTIERE)
+    .map(([gauche, haut, droite, bas]) => {
+      const [g, h] = versEcran(milieu, gauche, haut);
+      const [d, b] = versEcran(milieu, droite, bas);
+      return [Math.max(5, g), Math.max(12, h), Math.min(95, d), Math.min(84, b)];
+    })
+    .filter(([gauche, haut, droite, bas]) => gauche < droite && haut < bas);
+  return ramenerDansRectangles(zones.length ? zones : ZONE_ENTIERE, animal.position[0], animal.position[1]);
+}
+
 /* ---------- Construction du menu et de l'accueil ---------- */
 
-MILIEUX.forEach((milieu) => {
+// L'image de l'accueil et sa mise en page viennent de ACCUEIL (js/data.js)
+const imageAccueil = $("#accueil-image");
+imageAccueil.src = ACCUEIL.image;
+imageAccueil.alt = ACCUEIL.alt;
+imageAccueil.width = ACCUEIL.largeur;
+imageAccueil.height = ACCUEIL.hauteur;
+panorama.style.setProperty("--accueil-ratio", ACCUEIL.largeur + " / " + ACCUEIL.hauteur);
+panorama.style.setProperty("--accueil-tel-largeur", ACCUEIL.tel.largeur + "%");
+panorama.style.setProperty("--accueil-tel-decalage", ACCUEIL.tel.decalage + "%");
+
+// Pour chaque milieu on crée le lien du menu et son repère sur l'accueil (même ordre que l'image)
+ACCUEIL.ordre.map(trouverMilieu).forEach((milieu) => {
   const lien = creer("a", "tab");
   lien.href = "#" + milieu.id;
   lien.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONES[milieu.id] + "</svg>";
   lien.append(creer("span", "", milieu.nom));
   menu.append(lien);
 
-  const [x, y] = milieu.dot;
-  const repere = creer("a", "marker marker--" + milieu.side);
+  const place = ACCUEIL.reperes[milieu.id];
+  const [x, y] = place.dot;
+  const repere = creer("a", "marker marker--" + place.side);
   repere.href = "#" + milieu.id;
   repere.style.left = x + "%";
   repere.style.top = y + "%";
@@ -70,33 +153,51 @@ MILIEUX.forEach((milieu) => {
 
 /* ---------- Affichage d'un milieu ---------- */
 
+// Change la photo de fond et pose les animaux
 function afficherMilieu(milieu) {
   photo.src = milieu.image;
   photo.alt = milieu.alt;
-  stage.style.setProperty("--ratio", milieu.largeur / milieu.hauteur);
+  photo.style.setProperty("--focus-x", milieu.focus[0] * 100 + "%");
+  photo.style.setProperty("--focus-y", milieu.focus[1] * 100 + "%");
 
   afficherAnimaux();
-  centrerPhoto(milieu);
+  afficherAide();
 }
 
 // Pose sur la photo les animaux du milieu affiché
 function afficherAnimaux() {
-  // On retire les animaux déjà posés puis on ajoute ceux du milieu
+  // On enlève les animaux déjà posés puis on met ceux du milieu
   stage.querySelectorAll(".animal").forEach((animal) => animal.remove());
+  const milieu = trouverMilieu(pageActuelle);
 
   especes.filter((e) => e.milieu === pageActuelle).forEach((espece) => {
     const bouton = creer("button", "animal");
     bouton.type = "button";
-    bouton.style.left = espece.position[0] + "%";
-    bouton.style.top = espece.position[1] + "%";
+    const [x, y] = placeAffichee(milieu, espece);
+    bouton.style.left = x + "%";
+    bouton.style.top = y + "%";
+    bouton.style.setProperty("--taille", tailleAffichee(espece, milieu).toFixed(1));
     bouton.append(visuel(espece), creer("span", "animal__name", espece.nom));
     bouton.addEventListener("click", () => ouvrirFiche(espece));
     stage.append(bouton);
+
+    // L'animal doit pas dépasser de l'écran, sinon on le rapproche du bord
+    const boite = bouton.getBoundingClientRect();
+    const demi = boite.width / 2 + 8;
+    bouton.style.left = Math.min(innerWidth - demi, Math.max(demi, boite.left + boite.width / 2)) + "px";
   });
 }
 
+// Si l'écran change de forme (téléphone qu'on tourne, fenêtre redimensionnée) on replace les animaux
+let delaiRedimension;
+window.addEventListener("resize", () => {
+  clearTimeout(delaiRedimension);
+  delaiRedimension = setTimeout(() => { if (trouverMilieu(pageActuelle)) afficherAnimaux(); }, 150);
+});
+
+// Va chercher les animaux dans la base (ou garde ceux de secours si ça marche pas)
 async function chargerEspeces() {
-  if (!base) return;
+  if (!base || apercu) return;
   try {
     especes = await lireEspeces();
   } catch (erreur) {
@@ -109,7 +210,7 @@ async function chargerEspeces() {
   if (!listeRecherche.hidden) afficherSuggestions();
 }
 
-// Petit message temporaire en haut de l'écran
+// Petit message qui s'affiche 4 secondes en haut de l'écran
 let delaiAnnonce;
 function annoncer(texte) {
   const message = $("#notice");
@@ -119,27 +220,17 @@ function annoncer(texte) {
   delaiAnnonce = setTimeout(() => { message.hidden = true; }, 4000);
 }
 
-// La photo remplit l'écran ; si elle dépasse, on se place sur sa partie utile
-function centrerPhoto(milieu) {
-  requestAnimationFrame(() => {
-    scroller.scrollLeft = (scroller.scrollWidth - scroller.clientWidth) * milieu.focus[0];
-    scroller.scrollTop = (scroller.scrollHeight - scroller.clientHeight) * milieu.focus[1];
-
-    // Message court, qui s'efface après quelques secondes pour ne rien cacher
-    const depasse = scroller.scrollWidth > scroller.clientWidth + 5 ||
-                    scroller.scrollHeight > scroller.clientHeight + 5;
-    const tactile = matchMedia("(pointer: coarse)").matches;
-    const message = $("#habitat-hint");
-    message.textContent = tactile
-      ? (depasse ? "Glissez et touchez un animal" : "Touchez un animal")
-      : "Cliquez sur un animal";
-    message.getAnimations().forEach((animation) => animation.cancel());
-    message.animate([{ opacity: 1 }, { opacity: 1, offset: 0.85 }, { opacity: 0 }],
-      { duration: 5000, fill: "forwards" });
-  });
+// Le petit "Cliquez sur un animal" qui disparaît tout seul
+function afficherAide() {
+  const tactile = matchMedia("(pointer: coarse)").matches;
+  const message = $("#habitat-hint");
+  message.textContent = tactile ? "Touchez un animal" : "Cliquez sur un animal";
+  message.getAnimations().forEach((animation) => animation.cancel());
+  message.animate([{ opacity: 1 }, { opacity: 1, offset: 0.85 }, { opacity: 0 }],
+    { duration: 5000, fill: "forwards" });
 }
 
-/* ---------- Navigation (l'adresse contient #montagne, #foret, etc.) ---------- */
+/* ---------- Navigation (l'adresse contient #montagne, #foret...) ---------- */
 
 let pageActuelle = null;
 let navigationEnCours = false;
@@ -150,6 +241,7 @@ function pageDemandee() {
   return milieu ? milieu.id : "accueil";
 }
 
+// Affiche l'accueil ou un milieu
 function afficherPage(id) {
   const milieu = trouverMilieu(id);
   pageActuelle = id;
@@ -168,12 +260,14 @@ function afficherPage(id) {
 
   if (milieu) afficherMilieu(milieu);
 
-  // Les milieux s'ouvrent en haut de page, mais l'accueil s'ouvre tout en bas (la prairie) :
-  // il suffit de faire défiler vers le haut pour monter jusqu'aux sommets.
+  // Les milieux s'ouvrent en haut, mais l'accueil en bas (la prairie) : on monte vers les sommets en scrollant
   window.scrollTo(0, milieu ? 0 : document.documentElement.scrollHeight);
+
+  // Sur l'accueil on met l'altimètre à jour tout de suite (js/altimetre.js)
+  if (!milieu) mettreAJourAltimetre();
 }
 
-// On attend que la photo soit chargée avant de rouvrir le décor
+// On attend que la photo soit chargée (1,5 s max) avant de rouvrir le décor
 function photoPrete() {
   if (habitat.hidden) return Promise.resolve();
   return Promise.race([
@@ -182,10 +276,11 @@ function photoPrete() {
   ]);
 }
 
+// Appelée quand l'adresse change : transition puis nouvelle page
 async function naviguer() {
   document.querySelectorAll("dialog[open]").forEach((fenetre) => fenetre.close());
   viderRecherche();
-  if (navigationEnCours) return; // la boucle ci-dessous prendra le dernier clic
+  if (navigationEnCours) return; // la boucle plus bas prendra le dernier clic
 
   navigationEnCours = true;
   try {
@@ -203,19 +298,25 @@ async function naviguer() {
 
 window.addEventListener("hashchange", naviguer);
 
-window.addEventListener("resize", () => {
-  const milieu = trouverMilieu(pageActuelle);
-  if (milieu) centrerPhoto(milieu);
-});
-
 /* ---------- Fiche d'un animal ---------- */
 
+// Ouvre la fiche d'un animal
 function ouvrirFiche(espece) {
   const milieu = trouverMilieu(espece.milieu);
   const media = $("#sheet-media");
 
-  media.replaceChildren(visuel(espece));
-  if (!espece.image) media.append(creer("small", "", "Photo à ajouter"));
+  // S'il y a une photo elle remplit le cadre, sinon on met l'image de l'animal
+  media.classList.toggle("sheet__media--photo", Boolean(espece.photo));
+  if (espece.photo) {
+    const photo = creer("img", "sheet__photo");
+    photo.src = espece.photo;
+    photo.alt = espece.nom + " dans son milieu";
+    media.replaceChildren(photo);
+    if (espece.credit) media.append(creer("small", "sheet__credit", espece.credit));
+  } else {
+    media.replaceChildren(visuel(espece));
+    if (!espece.image) media.append(creer("small", "", "Photo à ajouter"));
+  }
 
   $("#sheet-name").textContent = espece.nom;
   $("#sheet-latin").textContent = espece.latin;
@@ -224,13 +325,13 @@ function ouvrirFiche(espece) {
   $("#sheet-altitude").textContent = espece.altitude || "À compléter";
   $("#sheet-text").textContent = espece.texte;
 
-  // Le lien vers le milieu n'est utile que si l'on n'y est pas déjà
+  // Le lien vers le milieu sert à rien si on y est déjà
   const lien = $("#sheet-link");
   lien.href = "#" + milieu.id;
   lien.hidden = location.hash === "#" + milieu.id;
 
   animalAffiche = espece;
-  $("#sheet-actions").hidden = !equipe;
+  $("#sheet-actions").hidden = !equipe || apercu; // pas de modification dans l'aperçu
 
   sheet.showModal();
   sheet.scrollTop = 0;
@@ -240,17 +341,19 @@ $("#sheet-link").addEventListener("click", () => sheet.close());
 
 /* ---------- Recherche ---------- */
 
-// "Gypaète" et "gypaete" doivent donner le même résultat
+// Enlève les accents et les majuscules ("Gypaète" et "gypaete" donnent la même chose)
 const simplifier = (texte) =>
   texte.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
 // Les animaux dont le nom (courant ou latin) contient le texte tapé
 function chercher(texte) {
   const recherche = simplifier(texte);
-  return especes.filter((e) => simplifier(e.nom + " " + e.latin).includes(recherche));
+  const parNom = especes.filter((e) => simplifier(e.nom + " " + e.latin).includes(recherche));
+  // Sinon on cherche dans la description (c'est là que sont les espèces d'une famille)
+  return parNom.length ? parNom : especes.filter((e) => simplifier(e.texte).includes(recherche));
 }
 
-// La liste de la fenêtre « Espèces »
+// Remplit la liste de la fenêtre « Espèces »
 function afficherResultats() {
   const resultats = chercher(searchInput.value);
   const liste = $("#search-results");
@@ -271,6 +374,7 @@ function afficherResultats() {
   $("#search-empty").hidden = resultats.length > 0;
 }
 
+// Ouvre la fenêtre « Espèces »
 function ouvrirListe() {
   searchInput.value = "";
   afficherResultats();
@@ -287,11 +391,13 @@ const zoneRecherche = $("#recherche");
 const champRecherche = $("#recherche-input");
 const listeRecherche = $("#recherche-resultats");
 
+// Vide la barre de recherche et cache les suggestions
 function viderRecherche() {
   champRecherche.value = "";
   listeRecherche.hidden = true;
 }
 
+// Les suggestions sous la barre de recherche
 function afficherSuggestions() {
   listeRecherche.hidden = !simplifier(champRecherche.value);
   if (listeRecherche.hidden) return;
@@ -340,7 +446,7 @@ zoneRecherche.addEventListener("keydown", (event) => {
   }
 });
 
-// La liste se ferme si on clique ailleurs ou si on la quitte avec Tab
+// La liste se ferme si on clique ailleurs ou si on sort avec Tab
 document.addEventListener("pointerdown", (event) => {
   if (!zoneRecherche.contains(event.target)) listeRecherche.hidden = true;
 });
@@ -361,9 +467,8 @@ zoneRecherche.addEventListener("focusout", (event) => {
   });
 });
 
-// Au chargement : affichage direct, sans animation, puis les animaux arrivent de la base.
-// On a désactivé la mémoire de défilement du navigateur : sinon, après un rechargement,
-// il remet la page là où elle était et l'accueil ne démarre plus en bas.
+// Au chargement : affichage direct sans animation, puis les animaux arrivent de la base
+// Sans ça le navigateur se rappelle du scroll après un rechargement et l'accueil démarre pas en bas
 history.scrollRestoration = "manual";
 afficherPage(pageDemandee());
 chargerEspeces();
