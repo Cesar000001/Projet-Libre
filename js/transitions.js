@@ -1,7 +1,6 @@
-// Les transitions entre les milieux : le décor se referme sur l'écran,
-// la page change derrière, puis le décor s'ouvre sur le nouveau lieu.
+// Transitions entre les pages : des formes (nuages, feuilles...) qui passent sur l'écran
 
-// Dessins (dans un carré de 100 x 100)
+// Les formes en SVG, une par milieu
 const FORMES = {
   nuage: '<circle cx="28" cy="60" r="22"/><circle cx="50" cy="45" r="30"/>' +
          '<circle cx="75" cy="60" r="21"/><rect x="24" y="55" width="56" height="27" rx="13"/>',
@@ -14,7 +13,7 @@ const FORMES = {
          '<circle cx="34" cy="73" r="21"/><circle cx="23" cy="42" r="21"/><circle cx="50" cy="50" r="17" fill="#e89a1c"/>'
 };
 
-// Un thème par page. Pour changer une ambiance, modifier forme et couleurs.
+// Un thème par page. Pour changer l'ambiance, c'est ici (forme, couleurs, rotation)
 const THEMES = {
   "montagne":   { forme: "nuage",   fond: "#dbe7f2", couleurs: ["#ffffff", "#eef4fa", "#dfe9f4"], rotation: 0 },
   "prairie":    { forme: "feuille", fond: "#4d7a28", couleurs: ["#7aa83a", "#93bf45", "#5c8c2e", "#a9c95a"], rotation: 180 },
@@ -24,12 +23,14 @@ const THEMES = {
   "accueil":    { forme: null,      fond: "#283d29" } // simple fondu
 };
 
+// Durées en ms
 const DUREE_FERMETURE = 550;
 const DUREE_OUVERTURE = 650;
 
+// Un nombre au hasard entre min et max
 const hasard = (min, max) => min + Math.random() * (max - min);
 
-// Crée le fond et les éléments, répartis en grille pour couvrir tout l'écran
+// Crée le fond et les formes, placées en grille pour couvrir tout l'écran
 function construireDecor(calque, theme) {
   const fond = document.createElement("div");
   fond.className = "transition__fond";
@@ -71,7 +72,7 @@ function construireDecor(calque, theme) {
   return { fond, elements };
 }
 
-// Attend la fin des animations (avec une sécurité si le navigateur les met en pause)
+// Attend la fin des animations (avec une sécurité au cas où elles bloquent)
 function attendre(animations, duree) {
   return Promise.race([
     Promise.all(animations.map((animation) => animation.finished)),
@@ -79,8 +80,9 @@ function attendre(animations, duree) {
   ]);
 }
 
+// Le décor se ferme, la page change, puis le décor s'ouvre
 async function jouerTransition(page, changerPage) {
-  // Certaines personnes désactivent les animations : on change alors directement
+  // Si la personne a coupé les animations sur son appareil, on change de page direct
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
     await changerPage();
     return;

@@ -1,4 +1,4 @@
-/* Couleurs et tailles reprises à l'œil du prototype Figma : à ajuster ici. */
+/* Les couleurs et la police du site, reprises du Figma. Pour changerc'est ici */
 :root {
   --label-bg: #f1c77d;
   --label-border: #c99a45;
@@ -6,9 +6,10 @@
   --panel-bg: #283d29;
   --panel-text: #f5f1e6;
   --font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --barre-fond: rgba(34, 52, 36, 0.68); /* dernier chiffre : 1 = opaque, 0 = invisible */
+  --barre-fond: rgba(34, 52, 36, 0.68);
 }
 
+/* Réglages de base */
 *, *::before, *::after { box-sizing: border-box; }
 
 [hidden] { display: none !important; }
@@ -37,7 +38,7 @@ button { cursor: pointer; }
   white-space: nowrap;
 }
 
-/* ---------- Navigation : une barre flottante aux couleurs du site ---------- */
+/* ---------- Barre de navigation (flottante en haut) ---------- */
 
 .topbar {
   position: fixed;
@@ -96,19 +97,19 @@ button { cursor: pointer; }
 .species { padding: 0 20px; border: 0; background: var(--panel-text); color: #223424; }
 .species:hover { background: #fff; }
 
-/* ---------- Accueil ---------- */
+/* ---------- Accueil (la grande image avec les repères) ---------- */
 
 .panorama {
   position: relative;
   width: 100%;
-  /* mêmes proportions que l'image, pour que les points restent bien placés */
-  aspect-ratio: 768 / 1376;
+  /* mêmes proportions que l'image, sinon les points sont décalés */
+  aspect-ratio: var(--accueil-ratio, 960 / 1720);
   container-type: inline-size;
 }
 
 .panorama > img { width: 100%; height: 100%; }
 
-/* Un repère = un point (placé exactement) + son étiquette à côté */
+/* Un repère = un point + son étiquette à côté */
 .marker {
   position: absolute;
   width: 0;
@@ -152,32 +153,164 @@ button { cursor: pointer; }
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
 }
 
-/* ---------- Page d'un milieu ---------- */
+/* ---------- Altimètre ---------- */
 
-.habitat { position: fixed; inset: 0; }
+/* Pas de fond, juste l'échelle */
+.altimetre {
+  position: fixed;
+  top: 24px;
+  bottom: 24px;
+  left: 12px;
+  z-index: 5; /* au-dessus du dessin, sous la barre du haut */
+  width: 56px;
+  color: var(--panel-text);
+  filter: drop-shadow(0 0 1.5px rgba(0, 0, 0, 0.85)) drop-shadow(0 1px 3px rgba(0, 0, 0, 0.5));
+  pointer-events: none; /* on peut cliquer à travers */
+}
 
-.habitat__scroll {
+/* La zone graduée : c'est aussi la barre de défilement (on glisse la bulle ou on clique sur l'échelle, voir altimetre.js) */
+.altimetre__echelle {
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  left: 0;
+  right: 0;
+  pointer-events: auto; /* le reste de l'altimètre laisse passer les clics */
+  touch-action: none; /* sur téléphone, glisser ici ne fait pas défiler la page toute seule */
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: pointer;
+}
+
+/* Sur l'accueil la barre de défilement du navigateur est cachée : l'altimètre la remplace (le scroll à la molette, au clavier et au doigt marche toujours) */
+html:has(#home:not([hidden])) { scrollbar-width: none; }
+html:has(#home:not([hidden]))::-webkit-scrollbar { display: none; }
+
+/* La ligne verticale de l'échelle */
+.altimetre__echelle::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 14px;
+  width: 2px;
+  border-radius: 1px;
+  background: currentColor;
+  opacity: 0.8;
+}
+
+/* Les petits traits : un tous les 100 m */
+.altimetre__echelle::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 16px;
+  width: 7px;
+  background-image: linear-gradient(to bottom, currentColor 1px, transparent 1px);
+  background-size: 100% calc(100% / 26);
+  opacity: 0.55;
+}
+
+/* Un chiffre tous les 500 m avec son trait (la hauteur vient de altimetre.js) */
+.altimetre__graduation {
+  position: absolute;
+  left: 2px;
+  right: 14px;
+  height: 14px;
+  translate: 0 50%; /* centre la graduation sur sa hauteur */
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.altimetre__graduation::after {
+  content: "";
+  flex: 1;
+  height: 2px;
+  background: currentColor;
+  opacity: 0.85;
+}
+
+/* Le curseur : un point sur la ligne et une bulle avec l'altitude */
+.altimetre__curseur {
+  position: absolute;
+  left: calc(100% - 15px); /* le milieu de la ligne verticale */
+  width: 0;
+  height: 0;
+  z-index: 1;
+}
+
+.altimetre__curseur::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--label-border);
+  border-radius: 50%;
+  background: var(--label-bg);
+}
+
+.altimetre__curseur span {
+  position: absolute;
+  top: 0;
+  left: 14px;
+  translate: 0 -50%;
+  padding: 4px 9px;
+  border: 1px solid var(--label-border);
+  border-radius: 8px;
+  background: var(--label-bg);
+  color: var(--label-text);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  cursor: grab;
+}
+
+.altimetre__echelle--prise,
+.altimetre__echelle--prise .altimetre__curseur span { cursor: grabbing; }
+
+/* La petite pointe de la bulle */
+.altimetre__curseur span::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -5px;
+  translate: 0 -50%;
+  border: 5px solid transparent;
+  border-left: 0;
+  border-right-color: var(--label-bg);
+}
+
+/* Sur téléphone : sous le bouton Accueil et au-dessus du menu du bas */
+@media (max-width: 760px) {
+  .altimetre { top: 68px; bottom: 92px; left: 8px; width: 52px; }
+  .altimetre__graduation { left: 0; font-size: 10px; }
+}
+
+/* ---------- Page d'un milieu (photo plein écran + animaux) ---------- */
+
+.habitat { position: fixed; inset: 0; overflow: hidden; }
+
+/* La photo remplit tout l'écran (recadrée si besoin), les animaux sont placés en % de l'écran */
+.habitat__stage { position: relative; width: 100%; height: 100%; }
+
+.habitat__stage > img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  overflow: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: none;
+  object-fit: cover;
+  object-position: var(--focus-x, 50%) var(--focus-y, 50%); /* partie gardée (voir "focus" dans data.js) */
 }
 
-.habitat__scroll::-webkit-scrollbar { display: none; }
-
-/* La "scène" garde les proportions de la photo et couvre tout l'écran :
-   les animaux restent ainsi au même endroit du décor sur tous les appareils. */
-.habitat__stage {
-  --ratio: 1.5;
-  position: relative;
-  width: max(100%, calc(100vh * var(--ratio)));
-  width: max(100%, calc(100dvh * var(--ratio)));
-  aspect-ratio: var(--ratio);
-}
-
-.habitat__stage > img { width: 100%; height: 100%; object-fit: cover; }
-
+/* Le message "Cliquez sur un animal" */
 .habitat__hint {
   position: absolute;
   bottom: 16px;
@@ -196,6 +329,11 @@ button { cursor: pointer; }
 }
 
 .animal {
+  /* --taille vient du JS (en % de la largeur de l'écran), --echelle l'agrandit sur téléphone,
+     --min évite qu'il soit trop petit pour être touché */
+  --echelle: 1;
+  --min: 80px;
+  --cote: max(var(--min), calc(var(--taille, 8) * var(--echelle) * 1vw));
   position: absolute;
   translate: -50% -50%;
   display: flex;
@@ -220,10 +358,9 @@ button { cursor: pointer; }
 }
 
 .animal img.visuel {
-  width: clamp(80px, 10vw, 180px);
-  max-height: 180px;
+  width: var(--cote);
+  max-height: var(--cote);
   object-fit: contain;
-  border-radius: 12px;
   filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.4));
 }
 
@@ -240,14 +377,21 @@ button { cursor: pointer; }
 .animal .visuel { transition: scale 0.2s; }
 .animal:hover .visuel, .animal:focus-visible .visuel { scale: 1.12; }
 
-/* ---------- Fenêtres (fiche et recherche) ---------- */
+/* Un animal « étiquette seule » arrive en douceur quand on clique sur « Voir dans son milieu » */
+@keyframes etiquette-arrive { from { opacity: 0; scale: 0.85; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .animal--etiquette { animation: etiquette-arrive 0.35s ease-out; }
+}
+
+/* ---------- Fenêtres (fiche d'un animal et liste des espèces) ---------- */
 
 dialog::backdrop {
   background: rgba(0, 0, 0, 0.15);
   backdrop-filter: blur(8px);
 }
 
-/* Fiche : panneau à droite, comme l'écran "Montagne" flouté du Figma */
+/* La fiche : un panneau à droite, comme sur le Figma */
 .sheet {
   position: fixed;
   inset: 8vh 7vw 8vh auto;
@@ -286,6 +430,31 @@ dialog::backdrop {
 
 .sheet__media img.visuel { max-height: 260px; }
 
+/* Avec une photo : elle remplit le cadre et le crédit est écrit dessus, en bas */
+.sheet__media--photo {
+  position: relative;
+  display: block;
+  aspect-ratio: 3 / 2;
+  min-height: 0;
+  overflow: hidden;
+  border: 0;
+}
+
+.sheet__photo { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.sheet__credit {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 22px 12px 6px;
+  font-size: 11px;
+  line-height: 1.3;
+  color: #fff;
+  text-align: right;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.7));
+}
+
 .sheet__facts { display: flex; flex-wrap: wrap; gap: 12px 40px; margin: 20px 0; }
 
 .sheet__facts dt { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.7; }
@@ -302,6 +471,7 @@ dialog::backdrop {
   text-decoration: none;
 }
 
+/* Le bouton × des fenêtres */
 .close {
   position: absolute;
   top: 12px;
@@ -346,6 +516,7 @@ dialog::backdrop {
   list-style: none;
 }
 
+/* Une carte dans la liste des espèces */
 .card {
   display: flex;
   flex-direction: column;
@@ -369,7 +540,7 @@ dialog::backdrop {
 
 .search__empty { text-align: center; }
 
-/* ---------- Gestion des animaux (connexion et formulaire) ---------- */
+/* ---------- Gestion des animaux (connexion et formulaire, réservé à l'équipe) ---------- */
 
 button.button { border: 0; }
 
@@ -386,6 +557,30 @@ button.button--discret { border: 1px solid currentColor; }
   margin-top: 24px;
   padding-top: 16px;
   border-top: 1px solid rgba(245, 241, 230, 0.25);
+}
+.sheet__actions .button {
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+}
+.sheet__actions .button:hover,
+.sheet__actions .button:focus-visible {
+  background: var(--label-bg);
+  border-color: var(--label-bg);
+  color: #4a2f09;
+}
+#sheet-delete:hover,
+#sheet-delete:focus-visible {
+  background: #f2b5ad;
+  border-color: #f2b5ad;
+  color: #4a1510;
+}
+#sheet-link {
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+#sheet-link:hover,
+#sheet-link:focus-visible {
+  background: #f8dca6;
 }
 
 .form-dialog {
@@ -418,13 +613,15 @@ button.button--discret { border: 1px solid currentColor; }
 .form-dialog textarea { resize: vertical; }
 
 .form__help { margin: 0; font-size: 13px; line-height: 1.5; color: #4d4636; }
+#plan-message { min-height: 3em; }   /* place réservée pour que la fenêtre saute pas quand le message arrive */
 
 .form__error { margin: 0; color: #a3231a; font-weight: 600; }
 .form__error:empty { display: none; }
 
-/* La photo du formulaire a les mêmes proportions que celle du milieu */
+/* Le plan du formulaire : la photo du milieu, comme un écran d'ordinateur */
 .plan {
-  --ratio: 1.5;
+  --ratio: 1.6; /* même format que l'écran de référence (1440 × 900) */
+  container-type: inline-size; /* ça permet de mettre la taille de l'animal en % du plan (cqw) */
   position: relative;
   flex: none;
   align-self: center;
@@ -435,26 +632,38 @@ button.button--discret { border: 1px solid currentColor; }
   cursor: crosshair;
 }
 
-.plan > img { width: 100%; height: 100%; object-fit: cover; }
+.plan > #plan-photo { width: 100%; height: 100%; object-fit: cover; }
 
+.plan__point, .plan__autre, .plan__animal { position: absolute; translate: -50% -50%; pointer-events: none; }
+
+/* Les rectangles verts : là où l'animal peut être */
 .plan__zone {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 40%;
-  right: 40%;
-  border-inline: 2px dashed rgba(255, 255, 255, 0.85);
+  border: 2px dashed rgba(255, 255, 255, 0.9);
+  border-radius: 6px;
+  background: rgba(90, 220, 110, 0.38);
+  pointer-events: none;
 }
 
-.plan__point, .plan__autre { position: absolute; translate: -50% -50%; pointer-events: none; }
+/* L'animal à sa taille réelle sur le site (5,5 % de large minimum) */
+.plan__animal {
+  --cote: max(5.5cqw, calc(var(--taille, 8) * 1cqw));
+  width: var(--cote);
+  max-height: var(--cote);
+  object-fit: contain;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.5));
+}
+
+.form-dialog input[type="range"] { padding: 0; border: 0; background: none; accent-color: #a3231a; }
 
 .plan__point {
-  width: 26px;
-  height: 26px;
-  border: 4px solid var(--label-bg);
+  width: 14px;
+  height: 14px;
+  border: 3px solid var(--label-bg);
   border-radius: 50%;
   background: #a3231a;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+  z-index: 1;
 }
 
 .plan__autre {
@@ -467,6 +676,7 @@ button.button--discret { border: 1px solid currentColor; }
   font-size: 15px;
 }
 
+/* Le petit message temporaire (annoncer() dans app.js) */
 .notice {
   position: fixed;
   top: 80px;
@@ -484,7 +694,7 @@ button.button--discret { border: 1px solid currentColor; }
   text-align: center;
 }
 
-/* ---------- Transitions entre les milieux ---------- */
+/* ---------- Transitions entre les pages (les formes de js/transitions.js) ---------- */
 
 .transition {
   position: fixed;
@@ -512,7 +722,7 @@ button.button--discret { border: 1px solid currentColor; }
 /* ---------- Mobile et petites tablettes ---------- */
 
 @media (max-width: 760px) {
-  /* En haut : accueil et espèces. En bas, sous le pouce : les milieux. */
+  /* En haut : accueil et espèces, en bas (sous le pouce) : les milieux */
   .topbar {
     top: 8px;
     right: 8px;
@@ -559,26 +769,24 @@ button.button--discret { border: 1px solid currentColor; }
 
   .tab svg { display: block; }
 
-  /* Sur petit écran, les étiquettes proches du bord droit passent à gauche */
-  .marker--right .marker__label { left: auto; right: 14px; }
+  /* Sur petit écran, les étiquettes proches du bord droit passent à gauche (sauf celles marquées fixe dans data.js) */
+  .marker--right:not(.marker--fixe) .marker__label { left: auto; right: 14px; }
 
   .marker__label { min-width: 0; padding: 0.45em 0.7em; }
 
-  /* Téléphones : le panorama reste entier au-dessus de la barre du bas */
+  /* L'image est plus large que l'écran (on en voit le centre) pour rester assez haute
+     et pouvoir scroller de la prairie aux sommets (valeurs dans ACCUEILS, data.js) */
   .home { overflow: hidden; }
 
   .panorama {
-    width: max(100%, calc((100dvh - 40px) * 768 / 1376));
-    margin-left: min(0px, calc((100% - (100dvh - 40px) * 768 / 1376) / 2));
+    width: var(--accueil-tel-largeur, 170%);
+    margin-left: var(--accueil-tel-decalage, -25%); /* on décale l'image : ça laisse la place à l'altimètre */
   }
-
-  .home { padding-bottom: 40px; }
 
   .habitat__hint { bottom: calc(86px + env(safe-area-inset-bottom)); }
 
-  .animal .visuel--emoji { width: 56px; height: 56px; font-size: 28px; }
 
-  /* La fiche occupe tout l'écran */
+  /* La fiche prend tout l'écran */
   .sheet {
     inset: 0;
     width: 100%;
@@ -586,6 +794,21 @@ button.button--discret { border: 1px solid currentColor; }
     height: 100%;
     padding: 24px 20px;
   }
+
+  /* La photo commence sous le bouton de fermeture */
+  .sheet__media--photo { margin-top: 56px; }
+}
+
+/* Dans un milieu on ne scrolle pas : icônes et noms plus petits pour que ça reste lisible */
+@media (max-width: 760px), (max-height: 500px) {
+  .animal { --echelle: 0.8; --min: 60px; gap: 4px; }
+  .animal .visuel--emoji { width: 48px; height: 48px; border-width: 2px; font-size: 24px; }
+  .animal__name { max-width: 88px; padding: 2px 6px; overflow: hidden; font-size: 11px; text-overflow: ellipsis; }
+}
+
+/* Téléphone debout : l'écran est étroit mais la photo reste grande, donc on agrandit les animaux */
+@media (max-width: 760px) {
+  .animal { --echelle: 2; }
 }
 
 /* Téléphone à l'horizontale : barre du bas plus basse */
@@ -617,7 +840,7 @@ button.button--discret { border: 1px solid currentColor; }
 
 .lien-legal:hover { text-decoration: underline; }
 
-/* Sur téléphone : au-dessus du menu du bas et à droite, pour ne pas couvrir « Vallée » */
+/* Sur téléphone : au-dessus du menu du bas et à droite, pour pas cacher « Vallée » */
 @media (max-width: 760px) {
   .lien-legal { left: auto; right: 12px; translate: none; bottom: calc(84px + env(safe-area-inset-bottom)); }
 }
@@ -639,9 +862,7 @@ button.button--discret { border: 1px solid currentColor; }
 .page-texte p, .page-texte ul { margin: 8px 0 0; }
 .page-texte article a { color: #6b4310; }
 
-.a-completer { padding: 0 6px; border-radius: 4px; background: var(--label-bg); font-weight: 700; }
-
-/* ---------- Recherche dans la barre ---------- */
+/* ---------- Barre de recherche (avec les suggestions) ---------- */
 
 .recherche { position: relative; flex: 0 1 220px; min-width: 0; }
 
@@ -675,6 +896,7 @@ button.button--discret { border: 1px solid currentColor; }
 
 .recherche input::placeholder { font-size: 15px; }
 
+/* La liste de suggestions sous la barre */
 .recherche__resultats {
   position: absolute;
   top: calc(100% + 14px);
@@ -716,7 +938,7 @@ button.button--discret { border: 1px solid currentColor; }
 
 .recherche__vide { padding: 12px 10px; font-size: 14px; }
 
-/* Petites fenêtres d'ordinateur et tablettes : on serre pour garder un champ lisible */
+/* Petites fenêtres et tablettes : on serre pour garder un champ lisible */
 @media (min-width: 761px) and (max-width: 880px) {
   .topbar { gap: 6px; }
   .tab, .brand { padding: 0 8px; }
@@ -738,7 +960,7 @@ button.button--discret { border: 1px solid currentColor; }
   .brand__short { display: none; }
 }
 
-/* ---------- Accès de l'équipe ---------- */
+/* ---------- Lien d'accès pour l'équipe ---------- */
 
 .lien-equipe {
   display: block;
